@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTC 15M Kalshi Silent Call Bot — KXBTC15M</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #05070b;
+      color: #e5ecf4;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    .card { background: #0b0f17; border: 1px solid #1b2434; }
+    .subcard { background: #101622; border: 1px solid rgba(30, 41, 59, 0.85); }
+    .scrollbar-thin::-webkit-scrollbar { width: 4px; height: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #070a10; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #263248; border-radius: 9999px; }
+    input[type="range"] { accent-color: #34d399; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="max-w-[1140px] mx-auto px-3 sm:px-4 py-3 space-y-3">
+    <!-- Header -->
+    <header class="card rounded-xl px-4 py-3 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex flex-col items-center justify-center leading-none mono">
+            <span class="font-black text-emerald-300 text-xs">15M</span>
+            <span class="text-[8px] font-bold text-emerald-400/80 mt-0.5">KALSHI</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-sm sm:text-base font-extrabold text-white tracking-tight">BTC 15M Kalshi Call Bot</h1>
+              <span id="feedPill" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">CONNECTING</span>
+              <span id="kalshiPill" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-700 mono">KXBTC15M</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">No Voice</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Whale Sweeps · L2 Liquidity Walls · 15m Pace RVOL · CVD · 1H Confluence · 60s BRTI Settlement</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <div>
+            <div class="text-[10px] uppercase text-slate-400 font-semibold">BTC Composite</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="spotEl" class="text-xl font-extrabold mono text-white">--</span>
+              <span id="deltaEl" class="text-xs font-bold mono text-slate-400">--%</span>
+            </div>
+          </div>
+          <div class="border-l border-slate-800 pl-3.5">
+            <div class="text-[10px] uppercase text-slate-400 font-semibold">15M Close In</div>
+            <div id="clockEl" class="text-xl font-extrabold mono text-emerald-300">--:--</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnMode" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700">Mode: Live</button>
+            <button id="btnSync" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700">↻ Sync</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="h-1.5 w-full rounded-full bg-slate-900 overflow-hidden">
+        <div id="barProgress" class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-amber-400 transition-all duration-500" style="width:0%"></div>
+      </div>
+    </header>
+
+    <div id="noticeBar" class="hidden rounded-lg px-3 py-2 text-xs bg-amber-500/10 border border-amber-500/30 text-amber-200 flex items-center justify-between gap-2">
+      <span id="noticeMsg"></span>
+      <button id="btnCloseNotice" type="button" class="font-bold text-amber-300 hover:text-white px-1">✕</button>
+    </div>
+
+    <!-- Top Row: Primary 15M Kalshi Call Verdict + Reversal Risk & Kalshi Contract Box -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <!-- Primary Verdict -->
+      <section id="callCard" class="lg:col-span-7 card rounded-xl p-4 space-y-3 border-slate-800">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">15-Minute Kalshi Call Verdict</div>
+            <div class="flex items-center gap-2.5 mt-1 flex-wrap">
+              <span id="callTitle" class="text-2xl sm:text-3xl font-black tracking-tight text-slate-200">SCANNING...</span>
+              <span id="callBadge" class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700">WAIT</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] uppercase text-slate-400 font-semibold">Model Fair Prob</div>
+            <div id="probBig" class="text-3xl font-extrabold mono text-white">--%</div>
+            <div id="probSplit" class="text-[11px] mono text-slate-400">YES --% / NO --%</div>
+          </div>
+        </div>
+
+        <p id="callReason" class="text-xs text-slate-300 leading-relaxed subcard rounded-lg px-3 py-2.5">
+          Evaluating 15m whale sweeps, L2 order-book liquidity, pace RVOL, CVD, and 1H trend confluence...
+        </p>
+
+        <!-- 8-Factor Signal Alignment Matrix -->
+        <div id="signalGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] mono"></div>
+
+        <!-- Gate Sliders -->
+        <div class="grid grid-cols-2 gap-4 pt-1.5 border-t border-slate-800/80">
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] mono">
+              <span class="text-slate-400">Min Probability</span>
+              <span id="minProbVal" class="font-bold text-white">78%</span>
+            </div>
+            <input id="sliderProb" type="range" min="60" max="94" value="78" class="w-full h-1.5 cursor-pointer" />
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] mono">
+              <span class="text-slate-400">Max Reversal Risk</span>
+              <span id="maxRevVal" class="font-bold text-white">38%</span>
+            </div>
+            <input id="sliderRev" type="range" min="15" max="55" value="38" class="w-full h-1.5 cursor-pointer" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Reversal Risk + Kalshi Target & Quote Box -->
+      <section class="lg:col-span-5 space-y-3">
+        <div class="card rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-white">15M Reversal Risk</span>
+            <div class="flex items-center gap-2 mono">
+              <span id="revTag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 text-slate-300">--</span>
+              <span id="revPct" class="text-xl font-extrabold text-white">--%</span>
+            </div>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-slate-900 overflow-hidden relative">
+            <div id="revBar" class="h-full rounded-full transition-all duration-300 bg-emerald-500" style="width:40%"></div>
+            <div id="revLine" class="absolute top-0 bottom-0 w-0.5 bg-white/80" style="left:38%"></div>
+          </div>
+          <p id="revWhy" class="text-[11px] text-slate-400 leading-snug">--</p>
+        </div>
+
+        <div class="card rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Kalshi Target &amp; Cushion</span>
+            <span id="targetTag" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">15M Open</span>
+          </div>
+
+          <div class="flex items-baseline justify-between">
+            <span id="vsTargetBig" class="text-xl font-extrabold mono text-white">--</span>
+            <span id="cushionAtr" class="text-xs mono text-slate-400">--x ATR</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <input id="inputTarget" type="number" step="any" placeholder="Kalshi Target $" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-xs mono text-white focus:outline-none focus:border-emerald-400" />
+            <button id="btnSetTarget" type="button" class="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold">Set</button>
+            <button id="btnAutoTarget" type="button" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800 text-xs">Auto</button>
+          </div>
+
+          <div class="flex justify-between text-[10px] mono text-slate-400">
+            <span>60s BRTI Proxy: <strong id="avg60sEl" class="text-slate-200">Last 60s</strong></span>
+            <span>Regime: <strong id="regimeEl" class="text-slate-200">--</strong></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Middle Row: Flow & Liquidity Bars -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="card rounded-xl p-3 space-y-2">
+        <div class="flex justify-between text-[11px] mono">
+          <span class="font-bold uppercase text-slate-400">15M Taker Trade Flow &amp; CVD</span>
+          <span id="flowNetEl" class="font-bold text-slate-200">--</span>
+        </div>
+        <div class="h-5 w-full rounded overflow-hidden flex text-[10px] font-bold mono">
+          <div id="buyBar" class="bg-emerald-500/90 text-slate-950 flex items-center justify-center transition-all duration-300" style="width:50%">Buy 50%</div>
+          <div id="sellBar" class="bg-rose-500/90 text-white flex items-center justify-center transition-all duration-300" style="width:50%">Sell 50%</div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-[10px] mono text-slate-400 pt-0.5">
+          <div>RVOL: <strong id="rvolEl" class="text-amber-300">--x</strong></div>
+          <div>CVD: <strong id="cvdEl" class="text-white">--</strong></div>
+          <div class="text-right">15M Vol: <strong id="volEl" class="text-white">--</strong></div>
+        </div>
+      </div>
+
+      <div class="card rounded-xl p-3 space-y-2">
+        <div class="flex justify-between text-[11px] mono">
+          <span class="font-bold uppercase text-slate-400">L2 Order-Book Liquidity (Top 20)</span>
+          <span id="liqTotalEl" class="font-bold text-cyan-300">--</span>
+        </div>
+        <div class="h-5 w-full rounded overflow-hidden flex text-[10px] font-bold mono">
+          <div id="bidBar" class="bg-cyan-400/90 text-slate-950 flex items-center justify-center transition-all duration-300" style="width:50%">Bids 50%</div>
+          <div id="askBar" class="bg-fuchsia-500/85 text-white flex items-center justify-center transition-all duration-300" style="width:50%">Asks 50%</div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-[10px] mono text-slate-400 pt-0.5">
+          <div>Whale Walls: <strong id="wallsEl" class="text-white">0B / 0A</strong></div>
+          <div>Sweeps: <strong id="sweepsEl" class="text-white">0B / 0S</strong></div>
+          <div class="text-right">Spread: <strong id="spreadEl" class="text-white">-- bps</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: L2 Depth Ladder + Live Whale Tape + 15M Kalshi Call Ledger -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="lg:col-span-4 card rounded-xl p-3 space-y-2">
+        <div class="flex justify-between items-center">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">L2 Liquidity &amp; Walls</h2>
+          <span id="wallThreshEl" class="text-[10px] mono text-slate-400">Wall ≥ -- BTC</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[10px] mono">
+          <div>
+            <div class="flex justify-between text-emerald-400 font-bold pb-1 border-b border-slate-800"><span>BID</span><span>BTC</span></div>
+            <div id="ladderBids" class="space-y-0.5 pt-1"></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-rose-400 font-bold pb-1 border-b border-slate-800"><span>ASK</span><span>BTC</span></div>
+            <div id="ladderAsks" class="space-y-0.5 pt-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-3 card rounded-xl p-3 space-y-2">
+        <div class="flex justify-between items-center">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Whale Tape</h2>
+          <span id="sweepThreshEl" class="text-[10px] mono text-slate-400">≥ -- BTC</span>
+        </div>
+        <div id="whaleTape" class="space-y-1 max-h-56 overflow-y-auto scrollbar-thin text-[10px] mono"></div>
+      </div>
+
+      <div class="lg:col-span-5 card rounded-xl p-3 space-y-2">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">15M Kalshi Accuracy</h2>
+            <span id="accBadge" class="text-[10px] mono font-bold px-2 py-0.5 rounded bg-slate-900 text-emerald-300 border border-slate-800">0W – 0L</span>
+          </div>
+          <div class="flex items-center gap-1 text-[10px]">
+            <button id="btnAutoLog" type="button" class="px-2 py-1 rounded font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Auto: ON</button>
+            <button id="btnLogYes" type="button" class="px-2 py-1 rounded font-semibold bg-slate-900 text-emerald-300 border border-slate-700">+ YES</button>
+            <button id="btnLogNo" type="button" class="px-2 py-1 rounded font-semibold bg-slate-900 text-rose-300 border border-slate-700">+ NO</button>
+            <button id="btnClearLog" type="button" class="px-2 py-1 rounded bg-slate-900 text-slate-400 border border-slate-800">Clear</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-52 overflow-y-auto scrollbar-thin">
+          <table class="w-full text-left text-[10px] mono">
+            <thead class="text-slate-500 uppercase border-b border-slate-800 sticky top-0 bg-[#0b0f17]">
+              <tr>
+                <th class="py-1 pr-2">15M</th>
+                <th class="py-1 pr-2">Call</th>
+                <th class="py-1 pr-2">Target → Settle</th>
+                <th class="py-1 text-right">Res</th>
+              </tr>
+            </thead>
+            <tbody id="logBody" class="divide-y divide-slate-800/50">
+              <tr><td colspan="4" class="py-4 text-center text-slate-500 font-sans">No 15M Kalshi calls logged yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Grounded BTC-USD live seed (Dec 16, 2026 15:36 UTC = $42,897.98; 15:25 UTC ref = $43,017.60)
+      const SEED_SPOT = 42897.98;
+      const SEED_OPEN_15M = 43017.60;
+      const BAR_SEC = 900; // 15-minute Kalshi KXBTC15M cadence
+
+      const state = {
+        mode: 'live',
+        cbOk: false,
+        krOk: false,
+        kalshiOk: false,
+        kalshiMarket: null, // { ticker, strike, closeTime }
+        minProb: 78,
+        maxRev: 38,
+        autoLog: true,
+        candles: [],
+        bids: [],
+        asks: [],
+        trades: [],
+        customTarget: null,
+        customTargetTs: 0,
+        finalMinTs: 0,
+        finalMinSamples: [],
+        last60sTs: 0,
+        last60sAvg: null,
+        history: loadLog(),
+        lastLoggedTs: 0,
+        analysis: null
+      };
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const fmtPx = v => (v === null || v === undefined || !isFinite(v)) ? '--' : '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const fmtUsd = v => {
+        if (!isFinite(v)) return '--';
+        const a = Math.abs(v), s = v < 0 ? '-' : '';
+        if (a >= 1e6) return `${s}$${(a / 1e6).toFixed(2)}M`;
+        if (a >= 1e3) return `${s}$${(a / 1e3).toFixed(1)}K`;
+        return `${s}$${a.toFixed(0)}`;
+      };
+      const fmtHm = tsSec => new Date(tsSec * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      function normCdf(x) {
+        const t = 1 / (1 + 0.2316419 * Math.abs(x));
+        const d = 0.3989422804014327 * Math.exp(-x * x / 2);
+        const p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+        return x >= 0 ? 1 - p : p;
+      }
+
+      function loadLog() {
+        try { const r = localStorage.getItem('btc15m_kalshi_bot_log'); if (r) { const a = JSON.parse(r); if (Array.isArray(a)) return a.slice(0, 200); } } catch (e) {}
+        return [];
+      }
+      function saveLog() { try { localStorage.setItem('btc15m_kalshi_bot_log', JSON.stringify(state.history.slice(0, 200))); } catch (e) {} }
+
+      function computeEMA(vals, n) {
+        if (!vals.length) return [];
+        const k = 2 / (n + 1), out = [vals[0]];
+        for (let i = 1; i < vals.length; i++) out.push(vals[i] * k + out[i - 1] * (1 - k));
+        return out;
+      }
+      function computeATR(candles, n) {
+        if (candles.length < 2) return 115;
+        const trs = [];
+        for (let i = 1; i < candles.length; i++) {
+          const c = candles[i], p = candles[i - 1];
+          trs.push(Math.max(c.h - c.l, Math.abs(c.h - p.c), Math.abs(c.l - p.c)));
+        }
+        const sl = trs.slice(-n);
+        return sl.reduce((a, b) => a + b, 0) / Math.max(1, sl.length);
+      }
+      function computeER(vals, n) {
+        if (vals.length < n + 1) return 0.4;
+        const net = Math.abs(vals[vals.length - 1] - vals[vals.length - 1 - n]);
+        let path = 0;
+        for (let i = vals.length - n; i < vals.length; i++) path += Math.abs(vals[i] - vals[i - 1]);
+        return path > 1e-9 ? clamp(net / path, 0, 1) : 0.4;
+      }
+
+      async function fetchCoinbase() {
+        const b = 'https://api.exchange.coinbase.com/products/BTC-USD';
+        const [cR, bR, tR, kR] = await Promise.all([
+          fetch(`${b}/candles?granularity=900`),
+          fetch(`${b}/book?level=2`),
+          fetch(`${b}/trades?limit=100`),
+          fetch(`${b}/ticker`)
+        ]);
+        if (!cR.ok || !bR.ok || !tR.ok) throw new Error('CB fail');
+        const [cJ, bJ, tJ, kJ] = await Promise.all([cR.json(), bR.json(), tR.json(), kR.ok ? kR.json() : null]);
+        const candles = cJ.map(r => ({ t: +r[0], l: +r[1], h: +r[2], o: +r[3], c: +r[4], v: +r[5] })).filter(x => isFinite(x.c)).sort((a, b) => a.t - b.t).slice(-120);
+        const bids = (bJ.bids || []).slice(0, 25).map(r => [+r[0], +r[1]]);
+        const asks = (bJ.asks || []).slice(0, 25).map(r => [+r[0], +r[1]]);
+        const trades = (tJ || []).map(t => ({ side: t.side === 'buy' ? 'sell' : 'buy', size: +t.size || 0, price: +t.price || 0 }));
+        const px = kJ && kJ.price ? +kJ.price : (trades[0]?.price || candles[candles.length - 1]?.c);
+        return { candles, bids, asks, trades, px };
+      }
+
+      async function fetchKrakenTick() {
+        const r = await fetch('https://api.kraken.com/0/public/Ticker?pair=XXBTZUSD');
+        if (!r.ok) throw new Error('KR fail');
+        const j = await r.json();
+        const k = Object.keys(j.result || {})[0];
+        const px = Number(j.result?.[k]?.c?.[0]);
+        if (!isFinite(px)) throw new Error('KR bad px');
+        return px;
+      }
+
+      async function fetchKrakenFull() {
+        const b = 'https://api.kraken.com/0/public';
+        const [cR, bR, tR] = await Promise.all([
+          fetch(`${b}/OHLC?pair=XXBTZUSD&interval=15`),
+          fetch(`${b}/Depth?pair=XXBTZUSD&count=25`),
+          fetch(`${b}/Trades?pair=XXBTZUSD`)
+        ]);
+        if (!cR.ok || !bR.ok || !tR.ok) throw new Error('KR full fail');
+        const [cJ, bJ, tJ] = await Promise.all([cR.json(), bR.json(), tR.json()]);
+        const ck = Object.keys(cJ.result || {}).find(k => k !== 'last');
+        const bk = Object.keys(bJ.result || {})[0];
+        const tk = Object.keys(tJ.result || {}).find(k => k !== 'last');
+        const candles = (cJ.result[ck] || []).map(r => ({ t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[6] })).slice(-120);
+        const bids = (bJ.result[bk]?.bids || []).slice(0, 25).map(r => [+r[0], +r[1]]);
+        const asks = (bJ.result[bk]?.asks || []).slice(0, 25).map(r => [+r[0], +r[1]]);
+        const trades = (tJ.result[tk] || []).slice(-100).reverse().map(t => ({ side: t[3] === 'b' ? 'buy' : 'sell', size: +t[1] || 0, price: +t[0] || 0 }));
+        return { candles, bids, asks, trades, px: trades[0]?.price || candles[candles.length - 1]?.c };
+      }
+
+      async function fetchKalshi15M() {
+        const r = await fetch('https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&status=open&limit=5');
+        if (!r.ok) throw new Error('Kalshi fail');
+        const j = await r.json();
+        const mkts = (j.markets || []).filter(m => m && m.ticker).sort((a, b) => new Date(a.close_time || 0) - new Date(b.close_time || 0));
+        if (!mkts.length) throw new Error('No open KXBTC15M');
+        const m = mkts[0];
+        let strike = isFinite(Number(m.floor_strike)) && Number(m.floor_strike) > 0 ? Number(m.floor_strike) : null;
+        if (!strike) {
+          const txt = `${m.subtitle || ''} ${m.yes_sub_title || ''} ${m.title || ''}`;
+          const match = txt.match(/\$([0-9,]+(?:\.[0-9]+)?)/);
+          if (match) strike = parseFloat(match[1].replace(/,/g, ''));
+        }
+        return { ticker: m.ticker, strike, closeTime: m.close_time || '' };
+      }
+
+      function buildSim() {
+        const bucket = Math.floor(Date.now() / 1000 / BAR_SEC) * BAR_SEC;
+        let candles = state.candles.length >= 48 ? state.candles.slice() : [];
+        if (!candles.length) {
+          let px = SEED_SPOT * 1.006;
+          for (let i = 71; i >= 1; i--) {
+            const t = bucket - i * BAR_SEC;
+            const mv = (SEED_OPEN_15M - px) * 0.06 + (Math.random() - 0.505) * px * 0.0032;
+            const o = px, c = Math.max(1000, o + mv);
+            candles.push({ t, o, h: Math.max(o, c) + Math.random() * px * 0.0014, l: Math.min(o, c) - Math.random() * px * 0.0014, c, v: 90 + Math.random() * 170 });
+            px = c;
+          }
+          candles.push({ t: bucket, o: SEED_OPEN_15M, h: Math.max(SEED_OPEN_15M, SEED_SPOT) + 32, l: Math.min(SEED_OPEN_15M, SEED_SPOT) - 24, c: SEED_SPOT, v: 118 });
+        }
+        const spot = candles[candles.length - 1].c;
+        const bids = [], asks = [];
+        for (let i = 1; i <= 20; i++) {
+          bids.push([+(spot - i * 3.4).toFixed(2), +((i === 4 || i === 11 ? 6.2 : 0.75) + Math.random() * 1.1).toFixed(3)]);
+          asks.push([+(spot + i * 3.4).toFixed(2), +((i === 3 || i === 9 ? 7.8 : 0.75) + Math.random() * 1.1).toFixed(3)]);
+        }
+        const trades = [];
+        for (let i = 0; i < 95; i++) {
+          const w = i % 17 === 0;
+          trades.push({ side: Math.random() > 0.54 ? 'buy' : 'sell', size: +(w ? (0.85 + Math.random() * 1.8) : (0.03 + Math.random() * 0.14)).toFixed(4), price: +(spot + (Math.random() - 0.5) * 12).toFixed(2) });
+        }
+        return { candles, bids, asks, trades, px: spot };
+      }
+
+      function mergeSpot(px, vol) {
+        if (!state.candles.length || !isFinite(px)) return;
+        const bucket = Math.floor(Date.now() / 1000 / BAR_SEC) * BAR_SEC;
+        const last = state.candles[state.candles.length - 1];
+        if (bucket > last.t) {
+          state.candles.push({ t: bucket, o: last.c, h: Math.max(last.c, px), l: Math.min(last.c, px), c: px, v: vol });
+          if (state.candles.length > 140) state.candles.shift();
+        } else {
+          last.c = px; if (px > last.h) last.h = px; if (px < last.l) last.l = px; last.v += vol;
+        }
+      }
+
+      async function syncAll() {
+        let data = null; state.cbOk = false; state.krOk = false; state.kalshiOk = false;
+        if (state.mode === 'live') {
+          const [cb, kr, ka] = await Promise.allSettled([fetchCoinbase(), fetchKrakenTick(), fetchKalshi15M()]);
+          if (ka.status === 'fulfilled') { state.kalshiOk = true; state.kalshiMarket = ka.value; }
+          else { state.kalshiMarket = null; }
+
+          if (cb.status === 'fulfilled') {
+            data = cb.value; state.cbOk = true;
+            if (kr.status === 'fulfilled') { state.krOk = true; data.px = (data.px + kr.value) / 2; }
+            hideNotice();
+          } else {
+            try { data = await fetchKrakenFull(); state.krOk = true; hideNotice(); }
+            catch (e) { showNotice('Live exchange & Kalshi feeds unavailable in this preview network — running 1.5s simulated 15M Kalshi bot.'); data = buildSim(); }
+          }
+        } else {
+          state.kalshiMarket = null;
+          hideNotice();
+          data = buildSim();
+        }
+
+        state.candles = data.candles; state.bids = data.bids; state.asks = data.asks; state.trades = data.trades;
+        if (isFinite(data.px)) mergeSpot(data.px, 0);
+        recompute();
+      }
+
+      async function fastPulse() {
+        if (!state.candles.length) return;
+        const prev = state.candles[state.candles.length - 1].c;
+        let px = null;
+        if (state.mode === 'live' && (state.cbOk || state.krOk)) {
+          try {
+            const reqs = [];
+            if (state.cbOk) reqs.push(fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(r => r.json()).then(j => +j.price));
+            if (state.krOk) reqs.push(fetchKrakenTick());
+            const vals = (await Promise.allSettled(reqs)).filter(r => r.status === 'fulfilled' && isFinite(r.value)).map(r => r.value);
+            if (vals.length) px = vals.reduce((a, b) => a + b, 0) / vals.length;
+          } catch (e) { return; }
+        } else {
+          const d = (Math.random() - 0.503) * prev * 0.00042;
+          px = Math.max(1000, prev + d);
+          state.trades.unshift({ side: d >= 0 ? 'buy' : 'sell', size: +(Math.random() < 0.07 ? (0.9 + Math.random() * 1.7) : (0.03 + Math.random() * 0.16)).toFixed(4), price: +px.toFixed(2) });
+          if (state.trades.length > 100) state.trades.pop();
+        }
+        if (px && isFinite(px)) { mergeSpot(px, 0.35); recompute(); }
+      }
+
+      function record60s(spot) {
+        if (!state.candles.length || !isFinite(spot)) return;
+        const last = state.candles[state.candles.length - 1];
+        const now = Date.now(), barMs = BAR_SEC * 1000, rem = barMs - (now % barMs);
+        if (state.finalMinTs && state.finalMinTs < last.t) {
+          if (state.finalMinSamples.length >= 2) {
+            state.last60sTs = state.finalMinTs;
+            state.last60sAvg = state.finalMinSamples.reduce((a, b) => a + b, 0) / state.finalMinSamples.length;
+          }
+          state.finalMinSamples = []; state.finalMinTs = last.t;
+        }
+        if (state.customTargetTs && state.customTargetTs < last.t) { state.customTarget = null; state.customTargetTs = 0; }
+        if (rem <= 60000) {
+          if (state.finalMinTs !== last.t) { state.finalMinTs = last.t; state.finalMinSamples = []; }
+          state.finalMinSamples.push(spot);
+          if (state.finalMinSamples.length > 60) state.finalMinSamples.shift();
+        }
+      }
+
+      function evaluate() {
+        const candles = state.candles;
+        if (candles.length < 15) return null;
+        const last = candles[candles.length - 1], spot = last.c, closes = candles.map(c => c.c);
+        const atr = computeATR(candles, 14), er = computeER(closes, 10);
+        const e9 = computeEMA(closes, 9), e21 = computeEMA(closes, 21);
+
+        // 6-hour rolling VWAP (24 x 15m bars)
+        let pv = 0, vv = 0;
+        for (const c of candles.slice(-24)) { const tp = (c.h + c.l + c.c) / 3; pv += tp * Math.max(0.01, c.v); vv += Math.max(0.01, c.v); }
+        const vwapNow = pv / Math.max(1e-6, vv);
+
+        const now = Date.now(), barMs = BAR_SEC * 1000, elap = now % barMs;
+        const remFrac = clamp((barMs - elap) / barMs, 0.015, 0.99);
+        const elapFrac = clamp(elap / barMs, 0.08, 1.0);
+
+        const szs = state.trades.map(t => t.size).filter(s => s > 0).sort((a, b) => a - b);
+        const med = szs.length ? szs[Math.floor(szs.length / 2)] : 0.06;
+        const sweepThresh = Math.max(med * 4.2, 0.30);
+
+        let buyUsd = 0, sellUsd = 0, buySw = 0, sellSw = 0, buyW = 0, sellW = 0, cvd = 0;
+        const whales = [];
+        for (const t of state.trades) {
+          const u = t.size * t.price;
+          if (t.side === 'buy') { buyUsd += u; cvd += t.size; } else { sellUsd += u; cvd -= t.size; }
+          if (t.size >= sweepThresh) { whales.push(t); if (t.side === 'buy') { buySw++; buyW += t.size; } else { sellSw++; sellW += t.size; } }
+        }
+        const flowDelta = (buyUsd - sellUsd) / Math.max(1, buyUsd + sellUsd);
+
+        const tB = state.bids.slice(0, 20), tA = state.asks.slice(0, 20);
+        const bidUsd = tB.reduce((a, b) => a + b[0] * b[1], 0), askUsd = tA.reduce((a, b) => a + b[0] * b[1], 0);
+        const totalLiq = bidUsd + askUsd;
+        const allLv = [...tB, ...tA].map(x => x[1]);
+        const avgLv = allLv.length ? allLv.reduce((a, b) => a + b, 0) / allLv.length : 1;
+        const wallThresh = avgLv * 4.0;
+        const bidWalls = tB.filter(x => x[1] >= wallThresh).length, askWalls = tA.filter(x => x[1] >= wallThresh).length;
+
+        let wB = 0, wA = 0;
+        for (const [p, s] of tB) wB += (p * s) / (1 + (Math.abs(spot - p) / Math.max(1, atr)) * 2.2);
+        for (const [p, s] of tA) wA += (p * s) / (1 + (Math.abs(spot - p) / Math.max(1, atr)) * 2.2);
+        const liqDelta = (wB - wA) / Math.max(1, wB + wA);
+
+        const whaleScore = clamp(((buyW - sellW) / Math.max(1e-6, buyW + sellW)) * 0.65 + ((bidWalls - askWalls) / Math.max(1, bidWalls + askWalls)) * 0.35, -1, 1);
+
+        const histV = candles.slice(-21, -1).map(c => c.v);
+        const avgV = histV.length ? histV.reduce((a, b) => a + b, 0) / histV.length : Math.max(1, last.v);
+        const rvol = clamp((last.v / Math.max(0.12, elapFrac)) / Math.max(1e-6, avgV), 0.1, 6.0);
+
+        const b0 = state.bids[0]?.[0] || spot - 1, a0 = state.asks[0]?.[0] || spot + 1;
+        const spreadBps = Math.max(0, ((a0 - b0) / Math.max(1, spot)) * 10000);
+
+        // 1H higher-timeframe confluence (4 x 15m bars)
+        const c1h = [];
+        for (let i = 0; i < candles.length; i += 4) { const ch = candles.slice(i, i + 4); if (ch.length) c1h.push(ch[ch.length - 1].c); }
+        const e5_1h = computeEMA(c1h, 5), e12_1h = computeEMA(c1h, 12);
+        const htfRaw = c1h.length >= 6 ? clamp(((e5_1h[e5_1h.length - 1] - e12_1h[e12_1h.length - 1]) / Math.max(1, spot)) * 180, -1, 1) : 0;
+        const htfDir = htfRaw > 0.15 ? 'UP' : (htfRaw < -0.15 ? 'DOWN' : 'NEUTRAL');
+
+        const hasCustomT = state.customTargetTs === last.t && state.customTarget > 0;
+        const kalshiStrike = (state.kalshiOk && state.kalshiMarket && state.kalshiMarket.strike > 0) ? state.kalshiMarket.strike : null;
+        const target = hasCustomT ? state.customTarget : (kalshiStrike || last.o);
+        const targetSource = hasCustomT ? 'Custom Target' : (kalshiStrike ? 'Kalshi Strike' : '15M Open');
+
+        const avg60s = (state.finalMinTs === last.t && state.finalMinSamples.length >= 2)
+          ? (state.finalMinSamples.reduce((a, b) => a + b, 0) / state.finalMinSamples.length) : null;
+        const effSpot = avg60s || spot;
+
+        const sigmaRem = Math.max(atr * 0.70, spot * 0.00065) * Math.sqrt(remFrac);
+        const emaScore = clamp(((e9[e9.length - 1] - e21[e21.length - 1]) / Math.max(1, atr)) * 0.85, -1, 1);
+        const vwapScore = clamp(((spot - vwapNow) / Math.max(1, atr)) * 0.75, -1, 1);
+        const composite = clamp(flowDelta * 0.28 + liqDelta * 0.22 + whaleScore * 0.22 + emaScore * 0.12 + vwapScore * 0.08 + htfRaw * 0.08, -1, 1);
+
+        // Full microstructure-adjusted model fair probability
+        const yesProb = Math.round(clamp(normCdf(((effSpot - target) + composite * sigmaRem * 0.44) / Math.max(1e-6, sigmaRem)) * 100, 3, 97));
+        const noProb = 100 - yesProb;
+        const dir = yesProb >= 50 ? 'YES' : 'NO';
+        const prob = dir === 'YES' ? yesProb : noProb;
+
+        const baseRev = clamp(2 * (1 - normCdf(Math.abs(effSpot - target) / Math.max(1e-6, sigmaRem))), 0.03, 0.96);
+        const whaleAgainst = (dir === 'YES' && whaleScore < -0.22) || (dir === 'NO' && whaleScore > 0.22);
+        const liqAgainst = (dir === 'YES' && liqDelta < -0.18) || (dir === 'NO' && liqDelta > 0.18);
+        const htfAgainst = (dir === 'YES' && htfDir === 'DOWN') || (dir === 'NO' && htfDir === 'UP');
+        const revRisk = Math.round(clamp((baseRev * 0.56 + (whaleAgainst ? Math.abs(whaleScore) * 0.22 : 0) + (liqAgainst ? Math.abs(liqDelta) * 0.18 : 0) + (htfAgainst ? 0.08 : 0) + (er < 0.28 ? (0.28 - er) * 0.55 : 0) + (rvol < 0.6 ? 0.07 : 0) + (spreadBps > 2.5 ? 0.06 : 0) + (remFrac > 0.867 ? 0.08 : 0)) * 100, 4, 96));
+
+        const revWhy = whaleAgainst ? `Opposing whales (${buySw}B/${sellSw}S sweeps, ${bidWalls}B/${askWalls}A walls) pushing against ${dir}.`
+          : liqAgainst ? 'Heavy opposing L2 liquidity wall stacked ahead of spot.'
+          : er < 0.28 ? 'Choppy 15m range (low ER) increases snap-back risk.'
+          : baseRev > 0.55 ? 'Spot hovering close to Kalshi Target with time left on the 15m clock.'
+          : 'Healthy cushion from Kalshi Target with aligned whales & L2 depth.';
+
+        let callState = 'WAIT', callBadge = 'WAIT', callReason = `Waiting for Prob ≥ ${state.minProb}% & Rev Risk ≤ ${state.maxRev}% in prime 15m window (13:00–01:15).`;
+        if (remFrac < 0.0833) {
+          callState = 'LATE'; callBadge = 'LATE · SKIP';
+          callReason = 'Under 1:15 left — Kalshi 60-second BRTI settlement averaging is imminent/active. Hold existing contracts and skip late entries.';
+        } else if (prob >= state.minProb && revRisk <= state.maxRev && !whaleAgainst) {
+          if (remFrac > 0.867) {
+            callState = 'EARLY'; callBadge = 'EARLY NOISE';
+            callReason = `Model leans ${dir} (${prob}%), but the first 2:00 of the 15m Kalshi window carries opening sweep noise.`;
+          } else {
+            callState = dir === 'YES' ? 'CALL_YES' : 'CALL_NO';
+            callBadge = 'ENTER KALSHI';
+            callReason = `High-conviction 15M Kalshi ${dir} (${dir === 'YES' ? 'UP' : 'DOWN'}) call — ${prob}% prob, ${revRisk}% reversal risk, pace RVOL ${rvol.toFixed(2)}x, L2 depth ${fmtUsd(totalLiq)}, whales aligned.`;
+          }
+        } else if (prob >= state.minProb) {
+          callState = 'BLOCKED'; callBadge = 'TRAP BLOCKED';
+          callReason = whaleAgainst ? `Model reached ${prob}% ${dir}, but opposing whale flow is fighting the call.`
+            : `Model reached ${prob}% ${dir}, but Reversal Risk (${revRisk}%) exceeds your ${state.maxRev}% limit.`;
+        }
+
+        const signals = [
+          { n: 'Whales', v: whaleScore > 0.18 ? 'BULL' : (whaleScore < -0.18 ? 'BEAR' : 'QUIET'), d: whaleScore > 0.18 ? 1 : (whaleScore < -0.18 ? -1 : 0) },
+          { n: 'Liquidity', v: liqDelta > 0.12 ? 'BID+' : (liqDelta < -0.12 ? 'ASK+' : 'EVEN'), d: liqDelta > 0.12 ? 1 : (liqDelta < -0.12 ? -1 : 0) },
+          { n: 'RVOL', v: `${rvol.toFixed(2)}x`, d: rvol >= 1.1 ? (spot >= last.o ? 1 : -1) : 0 },
+          { n: 'CVD', v: `${cvd >= 0 ? '+' : ''}${cvd.toFixed(1)}`, d: cvd > 0.4 ? 1 : (cvd < -0.4 ? -1 : 0) },
+          { n: '6h VWAP', v: spot >= vwapNow ? 'ABOVE' : 'BELOW', d: spot >= vwapNow ? 1 : -1 },
+          { n: 'EMA 9/21', v: emaScore >= 0 ? 'BULL' : 'BEAR', d: emaScore >= 0 ? 1 : -1 },
+          { n: '1H Trend', v: htfDir, d: htfDir === 'UP' ? 1 : (htfDir === 'DOWN' ? -1 : 0) },
+          { n: 'Spread', v: `${spreadBps.toFixed(1)}bp`, d: spreadBps <= 2.5 ? 1 : -1 }
+        ];
+
+        return {
+          spot, open15m: last.o, target, targetSource, avg60s, atr, er, vol15m: last.v,
+          buyUsd, sellUsd, bidUsd, askUsd, totalLiq, buySw, sellSw, bidWalls, askWalls,
+          wallThresh, sweepThresh, whales, cvd, rvol, spreadBps,
+          yesProb, noProb, dir, prob,
+          revRisk, revWhy, callState, callBadge, callReason, signals,
+          cushionATR: ((dir === 'YES' ? (effSpot - target) : (target - effSpot)) / Math.max(1e-6, atr))
+        };
+      }
+
+      function logCall(dir, isMan) {
+        const an = state.analysis; if (!an || !state.candles.length) return;
+        const last = state.candles[state.candles.length - 1];
+        if (!isMan && state.history.some(h => h.ts === last.t && !h.isMan)) return;
+        state.history.unshift({ ts: last.t, hm: fmtHm(last.t), dir, prob: an.prob, target: an.target, settle: null, res: 'OPEN', isMan: !!isMan });
+        if (!isMan) state.lastLoggedTs = last.t;
+        saveLog();
+      }
+
+      function resolveLog() {
+        const an = state.analysis; if (!an || !state.candles.length) return;
+        const last = state.candles[state.candles.length - 1];
+        let ch = false;
+        for (const h of state.history) {
+          if (h.res === 'OPEN' && last.t > h.ts) {
+            const m = state.candles.find(c => c.t === h.ts);
+            const closePx = m ? m.c : (state.candles[state.candles.length - 2]?.c || last.o);
+            const settle = (state.last60sTs === h.ts && state.last60sAvg > 0) ? state.last60sAvg : closePx;
+            h.settle = settle;
+            // Kalshi rule: resolves YES if 60s BRTI average >= Target Price, else NO
+            h.res = ((h.dir === 'YES' && settle >= h.target) || (h.dir === 'NO' && settle < h.target)) ? 'WIN' : 'LOSS';
+            ch = true;
+          }
+        }
+        if (state.autoLog && (an.callState === 'CALL_YES' || an.callState === 'CALL_NO') && state.lastLoggedTs !== last.t) {
+          logCall(an.dir, false); ch = true;
+        }
+        if (ch) saveLog();
+      }
+
+      function recompute() {
+        if (!state.candles.length) return;
+        record60s(state.candles[state.candles.length - 1].c);
+        state.analysis = evaluate();
+        resolveLog();
+        render();
+      }
+
+      function render() {
+        const an = state.analysis; if (!an) return;
+        const fp = document.getElementById('feedPill');
+        if (state.cbOk || state.krOk) {
+          fp.textContent = (state.cbOk && state.krOk) ? 'LIVE COMPOSITE' : (state.cbOk ? 'LIVE COINBASE' : 'LIVE KRAKEN');
+          fp.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+        } else {
+          fp.textContent = state.mode === 'live' ? 'SIM FALLBACK' : 'SIMULATED';
+          fp.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35';
+        }
+        const kp = document.getElementById('kalshiPill');
+        if (state.kalshiOk && state.kalshiMarket) {
+          kp.textContent = state.kalshiMarket.ticker;
+          kp.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 mono';
+        } else {
+          kp.textContent = 'KXBTC15M · MANUAL/SIM';
+          kp.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-900 text-cyan-300/80 border border-slate-700 mono';
+        }
+        document.getElementById('btnMode').textContent = state.mode === 'live' ? 'Mode: Live' : 'Mode: Sim';
+
+        document.getElementById('spotEl').textContent = fmtPx(an.spot);
+        const pct = ((an.spot - an.open15m) / Math.max(1e-6, an.open15m)) * 100;
+        const de = document.getElementById('deltaEl');
+        de.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+        de.className = `text-xs font-bold mono ${pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+        // Verdict Card
+        const cc = document.getElementById('callCard'), ct = document.getElementById('callTitle'), cb = document.getElementById('callBadge');
+        document.getElementById('probBig').textContent = `${an.prob}%`;
+        document.getElementById('probSplit').textContent = `YES ${an.yesProb}% / NO ${an.noProb}%`;
+        document.getElementById('callReason').textContent = an.callReason;
+        cb.textContent = an.callBadge;
+
+        if (an.callState === 'CALL_YES') {
+          cc.style.borderColor = 'rgba(16, 185, 129, 0.78)';
+          ct.textContent = 'CALL: YES (UP) ▲'; ct.className = 'text-2xl sm:text-3xl font-black tracking-tight text-emerald-400';
+          cb.className = 'text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        } else if (an.callState === 'CALL_NO') {
+          cc.style.borderColor = 'rgba(244, 63, 94, 0.78)';
+          ct.textContent = 'CALL: NO (DOWN) ▼'; ct.className = 'text-2xl sm:text-3xl font-black tracking-tight text-rose-400';
+          cb.className = 'text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        } else if (an.callState === 'BLOCKED') {
+          cc.style.borderColor = 'rgba(245, 158, 11, 0.7)';
+          ct.textContent = 'BLOCKED'; ct.className = 'text-2xl sm:text-3xl font-black tracking-tight text-amber-400';
+          cb.className = 'text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/40';
+        } else {
+          cc.style.borderColor = '#1b2434';
+          ct.textContent = `WAIT (${an.dir})`; ct.className = 'text-2xl sm:text-3xl font-black tracking-tight text-slate-200';
+          cb.className = 'text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700';
+        }
+
+        document.getElementById('signalGrid').innerHTML = an.signals.map(s => {
+          const cls = s.d > 0 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : s.d < 0 ? 'bg-rose-500/10 border-rose-500/30 text-rose-300' : 'bg-slate-950 border-slate-800 text-slate-400';
+          return `<div class="rounded border px-2 py-1 flex justify-between ${cls}"><span class="text-slate-400">${s.n}</span><strong>${s.v}</strong></div>`;
+        }).join('');
+
+        // Reversal Risk & Kalshi Target/Quotes
+        document.getElementById('revPct').textContent = `${an.revRisk}%`;
+        document.getElementById('revBar').style.width = `${an.revRisk}%`;
+        document.getElementById('revLine').style.left = `${state.maxRev}%`;
+        document.getElementById('revWhy').textContent = an.revWhy;
+        const rt = document.getElementById('revTag');
+        if (an.revRisk <= state.maxRev) { rt.textContent = 'SAFE'; rt.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300'; document.getElementById('revBar').className = 'h-full rounded-full bg-emerald-500'; }
+        else if (an.revRisk <= 55) { rt.textContent = 'MODERATE'; rt.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300'; document.getElementById('revBar').className = 'h-full rounded-full bg-amber-500'; }
+        else { rt.textContent = 'HIGH'; rt.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300'; document.getElementById('revBar').className = 'h-full rounded-full bg-rose-500'; }
+
+        const diff = an.spot - an.target;
+        const vt = document.getElementById('vsTargetBig');
+        vt.textContent = `${diff >= 0 ? '+' : '-'}$${Math.abs(diff).toFixed(2)}`;
+        vt.className = `text-xl font-extrabold mono ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('cushionAtr').textContent = `${an.cushionATR.toFixed(2)}x ATR`;
+        document.getElementById('targetTag').textContent = an.targetSource;
+
+        const ti = document.getElementById('inputTarget');
+        if (document.activeElement !== ti) ti.value = an.target.toFixed(2);
+        document.getElementById('avg60sEl').textContent = an.avg60s ? fmtPx(an.avg60s) : 'Last 60s';
+        document.getElementById('regimeEl').textContent = an.er >= 0.30 ? `Trend (${an.er.toFixed(2)})` : `Chop (${an.er.toFixed(2)})`;
+
+        // Flow & Liquidity Bars
+        const bPct = Math.round((an.buyUsd / Math.max(1, an.buyUsd + an.sellUsd)) * 100);
+        const net = an.buyUsd - an.sellUsd;
+        document.getElementById('flowNetEl').textContent = `${net >= 0 ? '+' : ''}${fmtUsd(net)} net`;
+        document.getElementById('buyBar').style.width = `${clamp(bPct, 12, 88)}%`; document.getElementById('buyBar').textContent = `Buy ${bPct}%`;
+        document.getElementById('sellBar').style.width = `${clamp(100 - bPct, 12, 88)}%`; document.getElementById('sellBar').textContent = `Sell ${100 - bPct}%`;
+        document.getElementById('rvolEl').textContent = `${an.rvol.toFixed(2)}x`;
+        document.getElementById('cvdEl').textContent = `${an.cvd >= 0 ? '+' : ''}${an.cvd.toFixed(1)} BTC`;
+        document.getElementById('volEl').textContent = `${an.vol15m.toFixed(0)} BTC`;
+
+        const lPct = Math.round((an.bidUsd / Math.max(1, an.totalLiq)) * 100);
+        document.getElementById('liqTotalEl').textContent = fmtUsd(an.totalLiq);
+        document.getElementById('bidBar').style.width = `${clamp(lPct, 12, 88)}%`; document.getElementById('bidBar').textContent = `Bids ${lPct}%`;
+        document.getElementById('askBar').style.width = `${clamp(100 - lPct, 12, 88)}%`; document.getElementById('askBar').textContent = `Asks ${100 - lPct}%`;
+        document.getElementById('wallsEl').textContent = `${an.bidWalls}B / ${an.askWalls}A`;
+        document.getElementById('sweepsEl').textContent = `${an.buySw}B / ${an.sellSw}S`;
+        document.getElementById('spreadEl').textContent = `${an.spreadBps.toFixed(1)} bps`;
+
+        // Ladder & Tape
+        document.getElementById('wallThreshEl').textContent = `Wall ≥ ${an.wallThresh.toFixed(1)} BTC`;
+        document.getElementById('sweepThreshEl').textContent = `≥ ${an.sweepThresh.toFixed(2)} BTC`;
+        const b10 = state.bids.slice(0, 10), a10 = state.asks.slice(0, 10);
+        const mx = Math.max(0.1, ...b10.map(x => x[1]), ...a10.map(x => x[1]));
+        document.getElementById('ladderBids').innerHTML = b10.map(([p, s]) => `<div class="relative flex justify-between px-1.5 py-0.5 rounded overflow-hidden"><div class="absolute inset-y-0 left-0 ${s >= an.wallThresh ? 'bg-emerald-400/30' : 'bg-emerald-500/12'}" style="width:${clamp((s / mx) * 100, 6, 100)}%"></div><span class="relative text-emerald-300">${p.toFixed(2)}</span><span class="relative ${s >= an.wallThresh ? 'text-amber-300 font-bold' : 'text-slate-300'}">${s.toFixed(2)}${s >= an.wallThresh ? ' W' : ''}</span></div>`).join('');
+        document.getElementById('ladderAsks').innerHTML = a10.map(([p, s]) => `<div class="relative flex justify-between px-1.5 py-0.5 rounded overflow-hidden"><div class="absolute inset-y-0 right-0 ${s >= an.wallThresh ? 'bg-rose-400/30' : 'bg-rose-500/12'}" style="width:${clamp((s / mx) * 100, 6, 100)}%"></div><span class="relative text-rose-300">${p.toFixed(2)}</span><span class="relative ${s >= an.wallThresh ? 'text-amber-300 font-bold' : 'text-slate-300'}">${s.toFixed(2)}${s >= an.wallThresh ? ' W' : ''}</span></div>`).join('');
+
+        const tape = an.whales.length ? an.whales.slice(0, 14) : state.trades.slice(0, 8);
+        document.getElementById('whaleTape').innerHTML = tape.map(t => `<div class="flex justify-between px-2 py-1 rounded ${t.size >= an.sweepThresh ? (t.side === 'buy' ? 'bg-emerald-500/15 border border-emerald-500/30' : 'bg-rose-500/15 border border-rose-500/30') : 'bg-slate-950'}"><span class="font-bold ${t.side === 'buy' ? 'text-emerald-400' : 'text-rose-400'}">${t.side.toUpperCase()}</span><span class="text-white">${t.size.toFixed(2)}</span><span class="text-slate-400">${fmtPx(t.price)}</span></div>`).join('');
+
+        // Call History
+        const w = state.history.filter(h => h.res === 'WIN').length, l = state.history.filter(h => h.res === 'LOSS').length;
+        document.getElementById('accBadge').textContent = `${w}W – ${l}L${(w + l) ? ` (${Math.round((w / (w + l)) * 100)}%)` : ''}`;
+        const lb = document.getElementById('logBody');
+        lb.innerHTML = !state.history.length
+          ? '<tr><td colspan="4" class="py-4 text-center text-slate-500 font-sans">No 15M Kalshi calls logged yet.</td></tr>'
+          : state.history.slice(0, 35).map(h => `<tr><td class="py-1 pr-2 text-slate-300">${h.hm}</td><td class="py-1 pr-2 font-bold ${h.dir === 'YES' ? 'text-emerald-400' : 'text-rose-400'}">${h.dir === 'YES' ? '▲ YES' : '▼ NO'} ${h.prob}%</td><td class="py-1 pr-2 text-slate-300">${fmtPx(h.target)} → ${h.settle ? fmtPx(h.settle) : 'Live'}</td><td class="py-1 text-right font-bold ${h.res === 'WIN' ? 'text-emerald-400' : (h.res === 'LOSS' ? 'text-rose-400' : 'text-amber-300')}">${h.res}</td></tr>`).join('');
+      }
+
+      function updateClock() {
+        const now = Date.now(), barMs = BAR_SEC * 1000, elap = now % barMs, rem = barMs - elap;
+        document.getElementById('clockEl').textContent = `${String(Math.floor(rem / 60000)).padStart(2, '0')}:${String(Math.floor((rem % 60000) / 1000)).padStart(2, '0')}`;
+        document.getElementById('barProgress').style.width = `${((elap / barMs) * 100).toFixed(1)}%`;
+      }
+
+      function showNotice(m) { document.getElementById('noticeMsg').textContent = m; document.getElementById('noticeBar').classList.remove('hidden'); }
+      function hideNotice() { document.getElementById('noticeBar').classList.add('hidden'); }
+
+      function bind() {
+        document.getElementById('btnMode').addEventListener('click', () => { state.mode = state.mode === 'live' ? 'sim' : 'live'; syncAll(); });
+        document.getElementById('btnSync').addEventListener('click', syncAll);
+        document.getElementById('btnCloseNotice').addEventListener('click', hideNotice);
+
+        document.getElementById('sliderProb').addEventListener('input', e => { state.minProb = +e.target.value; document.getElementById('minProbVal').textContent = `${state.minProb}%`; recompute(); });
+        document.getElementById('sliderRev').addEventListener('input', e => { state.maxRev = +e.target.value; document.getElementById('maxRevVal').textContent = `${state.maxRev}%`; recompute(); });
+
+        const applyT = () => {
+          const v = parseFloat(document.getElementById('inputTarget').value);
+          if (isFinite(v) && v > 0 && state.candles.length) { state.customTarget = v; state.customTargetTs = state.candles[state.candles.length - 1].t; recompute(); }
+        };
+        document.getElementById('btnSetTarget').addEventListener('click', applyT);
+        document.getElementById('inputTarget').addEventListener('keydown', e => { if (e.key === 'Enter') applyT(); });
+        document.getElementById('btnAutoTarget').addEventListener('click', () => { state.customTarget = null; state.customTargetTs = 0; recompute(); });
+
+        document.getElementById('btnAutoLog').addEventListener('click', () => {
+          state.autoLog = !state.autoLog;
+          const b = document.getElementById('btnAutoLog');
+          b.textContent = state.autoLog ? 'Auto: ON' : 'Auto: OFF';
+          b.className = state.autoLog ? 'px-2 py-1 rounded font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'px-2 py-1 rounded bg-slate-900 text-slate-400 border border-slate-800';
+        });
+        document.getElementById('btnLogYes').addEventListener('click', () => { logCall('YES', true); render(); });
+        document.getElementById('btnLogNo').addEventListener('click', () => { logCall('NO', true); render(); });
+        document.getElementById('btnClearLog').addEventListener('click', () => { state.history = []; state.lastLoggedTs = 0; saveLog(); render(); });
+      }
+
+      bind();
+      updateClock();
+      syncAll();
+      setInterval(updateClock, 1000);
+      setInterval(fastPulse, 1500);
+      setInterval(syncAll, 12000);
+    })();
+  </script>
+</body>
+</html>
